@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Housing Price Predictor</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--text:#14213d;--muted:#64708a;--line:#dde4ee;--brand:#1f5eff;--brand-d:#1747c7;--soft:#eaf0ff;--ok:#0b8a4f}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1320;--card:#161e30;--text:#eef2fb;--muted:#93a0bb;--line:#26324b;--brand:#5b8cff;--brand-d:#7aa2ff;--soft:#1c2744;--ok:#4cd98a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.45}
+.top{background:linear-gradient(120deg,#12307a,#1f5eff);color:#fff;padding:28px 20px}
+.wrap{max-width:1020px;margin:0 auto}
+.top h1{margin:0 0 4px;font-size:1.65rem}
+.top p{margin:0;opacity:.85;font-size:.95rem}
+main{max-width:1020px;margin:-18px auto 40px;padding:0 16px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(20,33,61,.07)}
+h2{margin:0 0 16px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:600;color:var(--muted)}
+input[type=number],select{width:100%;min-width:0;padding:11px 12px;font-size:.98rem;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;outline:none}
+input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.full{grid-column:1/-1}
+.amen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem;cursor:pointer;user-select:none;color:var(--text)}
+.chip:has(input:checked){background:var(--soft);border-color:var(--brand)}
+.chip input{accent-color:var(--brand);width:16px;height:16px}
+button{width:100%;margin-top:20px;padding:14px;font-size:1rem;font-weight:700;color:#fff;background:var(--brand);border:0;border-radius:10px;cursor:pointer}
+button:hover{background:var(--brand-d)}
+button:disabled{opacity:.7;cursor:wait}
+#err{color:#d93025;min-height:20px;font-size:.88rem;margin-top:10px}
+.res{text-align:center}
+.res small{color:var(--muted)}
+#price{display:block;font-size:2.3rem;font-weight:800;color:var(--ok);margin:6px 0 2px}
+#words{font-weight:600}
+#range{margin-top:12px;padding:10px;background:var(--soft);border-radius:10px;font-size:.88rem}
+.empty{color:var(--muted);padding:18px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:.98rem}
+.stat span{font-size:.72rem;color:var(--muted)}
+.model{margin-top:14px;font-size:.8rem;color:var(--muted);text-align:center}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding-bottom:28px}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+@media (max-width:480px){.grid,.amen{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <h1>Housing Price Prediction System</h1>
+  <p>Machine Learning based price estimation from size, rooms, location and amenities.</p>
+</div></div>
+
+<main>
+  <form class="card" id="form" novalidate>
+    <h2>Property details</h2>
+    <div class="grid">
+      <label class="f">Area (sq ft)<input type="number" id="area" value="5000" min="100"></label>
+      <label class="f">Furnishing
+        <select id="furnishingstatus">
+          <option value="furnished">Furnished</option>
+          <option value="semi-furnished" selected>Semi-furnished</option>
+          <option value="unfurnished">Unfurnished</option>
+        </select></label>
+      <label class="f">Bedrooms<select id="bedrooms"></select></label>
+      <label class="f">Bathrooms<select id="bathrooms"></select></label>
+      <label class="f">Stories<select id="stories"></select></label>
+      <label class="f">Parking spaces<select id="parking"></select></label>
+    </div>
+    <h2 style="margin-top:22px">Location &amp; amenities</h2>
+    <div class="amen">
+      <label class="chip"><input type="checkbox" id="mainroad" checked> Main road access</label>
+      <label class="chip"><input type="checkbox" id="prefarea"> Preferred area</label>
+      <label class="chip"><input type="checkbox" id="airconditioning"> Air conditioning</label>
+      <label class="chip"><input type="checkbox" id="guestroom"> Guest room</label>
+      <label class="chip"><input type="checkbox" id="basement"> Basement</label>
+      <label class="chip"><input type="checkbox" id="hotwaterheating"> Hot water heating</label>
+    </div>
+    <div id="err" role="alert"></div>
+    <button type="submit" id="go">Predict Price</button>
+  </form>
+
+  <aside class="card res">
+    <h2>Estimated price</h2>
+    <div id="empty" class="empty">Fill in the details and click <b>Predict Price</b>.</div>
+    <div id="out" hidden>
+      <small>Predicted market value</small>
+      <span id="price">&#8377;0</span>
+      <span id="words"></span>
+      <div id="range"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="r2">-</b><span>R&sup2; score</span></div>
+      <div class="stat"><b id="mae">-</b><span>MAE</span></div>
+      <div class="stat"><b id="rmse">-</b><span>RMSE</span></div>
+    </div>
+    <div class="model" id="model"></div>
+  </aside>
+</main>
+<footer>Built with Python, scikit-learn and Flask</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const words = n => n >= 1e7 ? (n / 1e7).toFixed(2) + " Crore" : (n / 1e5).toFixed(1) + " Lakh";
+const compact = n => n >= 1e5 ? (n / 1e5).toFixed(1) + "L" : Math.round(n).toLocaleString("en-IN");
+
+function fill(id, from, to, sel) {
+  for (let i = from; i <= to; i++) $(id).add(new Option(i, i, false, i === sel));
+}
+fill("bedrooms", 1, 6, 3); fill("bathrooms", 1, 4, 2); fill("stories", 1, 4, 2); fill("parking", 0, 3, 1);
+
+fetch("/metrics").then(r => r.json()).then(m => {
+  $("r2").textContent = m.r2.toFixed(3);
+  $("mae").textContent = "₹" + compact(m.mae);
+  $("rmse").textContent = "₹" + compact(m.rmse);
+  $("model").textContent = m.model + " · trained on " + m.rows + " properties";
+});
+
+const fields = ["area","bedrooms","bathrooms","stories","parking","furnishingstatus"];
+const flags = ["mainroad","guestroom","basement","hotwaterheating","airconditioning","prefarea"];
+
+$("form").onsubmit = async e => {
+  e.preventDefault(); $("err").textContent = "";
+  const body = {};
+  fields.forEach(f => body[f] = $(f).value);
+  flags.forEach(f => body[f] = $(f).checked ? "yes" : "no");
+  if (!body.area) { $("err").textContent = "Please enter the area."; return; }
+  $("go").disabled = true; $("go").textContent = "Predicting...";
+  try {
+    const res = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    $("empty").hidden = true; $("out").hidden = false;
+    $("price").textContent = inr(d.price);
+    $("words").textContent = "≈ " + words(d.price);
+    $("range").textContent = "Typical range: " + inr(Math.max(d.price - d.mae, 0)) + " – " + inr(d.price + d.mae);
+  } catch (err) { $("err").textContent = err.message || "Something went wrong."; }
+  $("go").disabled = false; $("go").textContent = "Predict Price";
+};
+</script>
+</body>
+</html>
